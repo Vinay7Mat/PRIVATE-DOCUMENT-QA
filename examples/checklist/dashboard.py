@@ -38,7 +38,13 @@ def matches(query, *values):
 
 st.set_page_config(page_title="Local review desk", page_icon=":material/fact_check:", layout="wide")
 st.caption("PRIVATE DOCUMENT QA   /   LOCAL WORKSPACE")
-if st.sidebar.selectbox("Workspace", ["Review desk", "Link Agent"]) == "Link Agent":
+workspace = st.sidebar.selectbox("Workspace", ["Review desk", "Link Agent", "Library"])
+if workspace == "Library":
+    from library_view import browse
+
+    browse()
+    st.stop()
+if workspace == "Link Agent":
     from link_agent import review
 
     review(whisper)
@@ -106,6 +112,10 @@ with st.sidebar:
         export = dict(work["report"], filename=name, source_text=work["text"])
         st.download_button("Export full checklist", json.dumps(export, indent=2),
                            "review.json", "application/json")
+
+    from library_view import save_document
+
+    save_document(name, data, work)
 
 st.text(name)
 report = work.get("report")

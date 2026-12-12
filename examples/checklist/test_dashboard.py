@@ -26,7 +26,7 @@ class DashboardTests(unittest.TestCase):
             app.button(key="task-0").click().run()
             self.assertEqual(app.metric[1].value, "1")
             app.text_input[0].set_value("LEO").run()
-            self.assertEqual(len(app.button), 1)
+            self.assertEqual(len([b for b in app.button if b.label == 'Mark complete']), 1)
             self.assertIn("invitations", app.code[0].value)
             self.assertEqual(len(app.get("download_button")), 2)
             self.assertEqual(len(app.session_state["workspace"]["report"]["items"]), 2)

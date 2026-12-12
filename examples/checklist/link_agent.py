@@ -85,8 +85,11 @@ def review(whisper):
                    "Visual descriptions may misread text. Music and other sounds are not classified.")
     if not rows:
         return
+    from library_view import save_control
+
+    save_control(book["label"], "Website" if book["kind"] == "text" else "Video", book["data"], rows)
     st.subheader("Ask this source")
-    st.caption("Answers use up to six retrieved passages. Verify claims below. No model training or permanent index.")
+    st.caption("Answers use up to six retrieved passages. Verify claims below. Only explicitly saved evidence persists.")
     with st.form("ask_source"):
         question = st.text_input("Question", max_chars=500)
         if st.form_submit_button("Ask locally") and question.strip():
