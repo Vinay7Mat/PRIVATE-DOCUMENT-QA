@@ -1,0 +1,152 @@
+"""Unified local workspace for documents and recordings."""
+
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import streamlit as st
+
+from checklist import DEMO, checklist, read_notice
+from media import FORMATS, analyze, decode, stamp, summarize, transcribe, transcript
+
+
+@st.cache_resource
+def whisper(name):
+    from faster_whisper import WhisperModel
+
+    return WhisperModel(name, device="cpu", compute_type="int8", local_files_only=True)
+
+
+def document(data, suffix):
+    if len(data) > 10 * 1024 * 1024:
+        raise ValueError("Choose a document up to 10 MiB.")
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / ("source." + suffix)
+        path.write_bytes(data)
+        return read_notice(path)
+
+
+def change_status(index):
+    task = st.session_state.workspace["report"]["items"][index]
+    task["done"] = not task["done"]
+
+
+def matches(query, *values):
+    return any(query in str(value).casefold() for value in values if value is not None)
+
+
+st.set_page_config(page_title="Local review desk", page_icon=":material/fact_check:", layout="wide")
+st.caption("PRIVATE DOCUMENT QA   /   LOCAL WORKSPACE")
+st.title("Review desk")
+st.write("Find requests, check the evidence and track what you finish.")
+with st.sidebar:
+    st.header("Source")
+    upload = st.file_uploader("Document, audio or video", type=["txt", "pdf", "docx", *FORMATS],
+                              max_upload_size=100, key="source")
+    st.caption("Documents up to 10 MiB. Recordings up to 100 MiB and 10 minutes.")
+    demo = upload is None and st.toggle("Use school fair example")
+    if upload is not None:
+        suffix = Path(upload.name).suffix.lower().lstrip(".")
+        data = upload.getvalue()
+        name = upload.name
+    elif demo:
+        suffix, data, name = "txt", DEMO.encode(), "School fair.txt"
+    else:
+        st.session_state.pop("workspace", None)
+        st.info("Upload a file or try the example to begin.")
+        st.stop()
+    recording = suffix in FORMATS
+    model = st.selectbox("Installed Whisper model", ["base", "turbo", "small", "tiny"]) if recording else None
+    key = (name, hashlib.sha256(data).hexdigest(), model)
+    if st.session_state.get("workspace", {}).get("key") != key:
+        st.session_state.workspace = {"key": key}
+        st.session_state.pop("search_text", None)
+        st.session_state.pop("task_filter", None)
+    work = st.session_state.workspace
+    st.caption("Switching sources or models clears progress. Export first.")
+    if recording and "rows" not in work:
+        if st.button("Transcribe", type="primary"):
+            try:
+                with st.spinner("Transcribing speech..."):
+                    audio = decode(data, suffix)
+                    work["rows"] = transcribe(audio, whisper(model))
+            except Exception as exc:
+                st.error(f"Check the recording and installed model. {exc}")
+    elif not recording and "text" not in work:
+        try:
+            work["text"] = document(data, suffix)
+        except Exception as exc:
+            st.error(f"Cannot open document. {exc}")
+    if "rows" not in work and "text" not in work:
+        st.stop()
+    if "text" not in work:
+        work["text"] = transcript(work["rows"])
+    st.download_button("Download source text", work["text"], "source.txt", "text/plain")
+    if "report" not in work and st.button("Generate notes", type="primary"):
+        try:
+            with st.spinner("Reading with local Qwen..."):
+                if recording:
+                    result = analyze(work["rows"])
+                else:
+                    result = checklist(work["text"])
+                    result["summaries"] = [{"text": summarize(work["text"])}]
+                for task in result["items"]:
+                    task["done"] = False
+                work["report"] = result
+        except Exception as exc:
+            st.error(f"Could not generate notes. {exc}")
+    if "report" in work:
+        export = dict(work["report"], filename=name, source_text=work["text"])
+        st.download_button("Export full checklist", json.dumps(export, indent=2),
+                           "review.json", "application/json")
+
+st.text(name)
+report = work.get("report")
+if report:
+    tasks = report["items"]
+    done = sum(item["done"] for item in tasks)
+    for col, label, value in zip(st.columns(3), ["Open tasks", "Completed", "Missing deadline"],
+                                 [len(tasks) - done, done, sum(not t["deadline"] for t in tasks)]):
+        col.metric(label, value, border=True)
+    if tasks:
+        st.progress(done / len(tasks))
+    st.caption(f"Skipped {report['skipped']} unsupported suggestions. Verify names and dates against the source.")
+query = st.text_input("Search", key="search_text", placeholder="Task, owner, deadline, summary or source text").strip().casefold()
+if report:
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        st.subheader("Checklist")
+        status = st.radio("Show", ["All", "Open", "Completed"], horizontal=True, key="task_filter")
+        shown = 0
+        for i, item in enumerate(tasks):
+            if status != "All" and (status == "Completed") != item["done"]:
+                continue
+            if not matches(query, item["action"], item["owner"], item["deadline"], item["source"]):
+                continue
+            shown += 1
+            with st.container(border=True):
+                location = stamp(item["start"]) if recording else f"Line {item['line']}"
+                st.text(item["action"])
+                st.text(f"Owner: {item['owner'] or 'Unknown'}   |   Due: {item['deadline'] or 'Unknown'}")
+                st.caption(location)
+                st.text(item["source"])
+                st.button("Reopen" if item["done"] else "Mark complete", key=f"task-{i}",
+                          on_click=change_status, args=(i,))
+        if not shown:
+            st.info("No matching tasks." if tasks else "No tasks accepted. Check the original source.")
+    with right:
+        st.subheader("Summary")
+        for part in report["summaries"]:
+            if matches(query, part["text"]):
+                if recording:
+                    st.caption(stamp(part["start"]))
+                st.text(part["text"])
+else:
+    st.info("Review the extracted text, then select Generate notes in the sidebar.")
+st.subheader("Source text")
+lines = [f"{i:>3}  {line}" for i, line in enumerate(work["text"].splitlines(), 1) if matches(query, line)]
+if lines:
+    st.code("\n".join(lines), language=None, wrap_lines=True, height=320)
+else:
+    st.info("No matching lines.")
