@@ -97,14 +97,53 @@ def checklist(text, model="qwen3.5:0.8b", reader=extract):
     return {"items": sorted(items, key=lambda row: row["line"]), "skipped": skipped}
 
 
+def read_notice(path):
+    """Extract local document text before passing it to the existing checklist."""
+    suffix = path.suffix.lower()
+    if suffix not in {".txt", ".pdf", ".docx"}:
+        raise ValueError("Choose a .txt, .pdf or .docx file.")
+    if path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Choose a file no larger than 10 MiB.")
+    if suffix == ".txt":
+        return path.read_text(encoding="utf-8-sig")
+
+    try:
+        if suffix == ".pdf":
+            from pypdf import PdfReader
+
+            pdf = PdfReader(path)
+            if pdf.is_encrypted:
+                raise ValueError("Encrypted PDF. Provide an unlocked copy.")
+            text = "\n".join(page.extract_text().rstrip("\n") for page in pdf.pages)
+        else:
+            from docx import Document
+            from docx.table import Table
+
+            lines = []
+            for block in Document(path).iter_inner_content():
+                if isinstance(block, Table):
+                    for row in block.rows:
+                        lines.append(" | ".join(cell.text for cell in row.cells))
+                else:
+                    lines.append(block.text)
+            text = "\n".join(lines)
+    except ImportError as exc:
+        raise ValueError("Install document support with python -m pip install -r requirements.txt") from exc
+    except Exception as exc:
+        raise ValueError(f"Cannot read {suffix} document: {exc}") from exc
+    if not text.strip():
+        raise ValueError("No extractable text. Scans require OCR before import.")
+    return text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", nargs="?", type=Path)
+    parser.add_argument("file", nargs="?", type=Path, help="TXT, PDF or DOCX notice")
     parser.add_argument("--model", default="qwen3.5:0.8b")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
-        report = checklist(args.file.read_text(encoding="utf-8") if args.file else DEMO, args.model)
+        report = checklist(read_notice(args.file) if args.file else DEMO, args.model)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, http.client.HTTPException) as exc:
         parser.exit(1, f"Checklist failed: {exc}\n")
     if args.json:
@@ -118,4 +157,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
