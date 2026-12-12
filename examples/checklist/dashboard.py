@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import streamlit as st
 
 from checklist import DEMO, checklist, read_notice
+from document_qa import answer
 from document_notes import document_report, log_report, looks_like_log
 from media import FORMATS, analyze, decode, stamp, summarize, transcribe, transcript
 
@@ -38,8 +39,14 @@ def matches(query, *values):
 
 
 st.set_page_config(page_title="Local review desk", page_icon=":material/fact_check:", layout="wide")
-st.caption("PRIVATE DOCUMENT QA   /   LOCAL WORKSPACE")
-workspace = st.sidebar.selectbox("Workspace", ["Review desk", "Link Agent", "Library"])
+from hud import draw
+draw()
+workspace = st.sidebar.selectbox("Workspace", ["Assistant", "Review desk", "Link Agent", "Library"])
+if workspace == "Assistant":
+    from assistant_view import chat
+
+    chat(document, whisper)
+    st.stop()
 if workspace == "Library":
     from library_view import browse
 
@@ -134,6 +141,27 @@ with st.sidebar:
     save_document(name, data, work)
 
 st.text(name)
+st.subheader("Ask this document" if not recording else "Ask this transcript")
+st.caption("Ask directly from the uploaded text. No need to generate notes or save to the library.")
+with st.form("ask_" + key[1]):
+    question = st.text_input("Your question", placeholder="What is the current role? What responsibilities are listed?",
+                             max_chars=500, key="question_" + key[1])
+    if st.form_submit_button("Ask", type="primary"):
+        if question.strip():
+            with st.spinner("Checking the source..."):
+                work["answer"] = (question, *answer(work["text"], question.strip()))
+        else:
+            work.pop("answer", None)
+            st.info("Type a question first.")
+if "answer" in work:
+    asked, reply, evidence = work["answer"]
+    with st.container(border=True):
+        st.caption("Answer to")
+        st.text(asked)
+        st.text(reply)
+        with st.expander("Check source lines", expanded="could not answer" in reply):
+            for line, passage in evidence:
+                st.text(f"Line {line}: {passage}")
 report = work.get("report")
 if report and report.get("log"):
     a, b, c = st.columns(3)
@@ -159,7 +187,9 @@ elif report:
     if tasks:
         st.progress(done / len(tasks))
     st.caption(f"Skipped {report['skipped']} unsupported suggestions. Verify names and dates against the source.")
-query = st.text_input("Search", key="search_text", placeholder="Task, owner, deadline, summary or source text").strip().casefold()
+query = st.text_input("Filter by exact text", key="search_text", placeholder="Find a word or phrase in the source and notes").strip().casefold()
+if query:
+    st.caption("This filter looks for an exact phrase. Use the question box above for answers.")
 if report and report.get("log"):
     st.subheader("First 100 keyword matches")
     st.caption("Search covers the entire source below. Clear Fast log scan to generate AI notes.")
@@ -187,9 +217,13 @@ elif report:
                 st.button("Reopen" if item["done"] else "Mark complete", key=f"task-{i}",
                           on_click=change_status, args=(i,))
         if not shown:
-            st.info("No matching tasks." if tasks else "No tasks accepted. Check the original source.")
+            st.info("No matching tasks." if tasks else "No action items found. You can still ask questions above.")
     with right:
         st.subheader("Summary")
+        if not report["summaries"]:
+            st.info("Summary unavailable. You can still ask the source directly.")
+        elif not any(matches(query, p["text"]) for p in report["summaries"]):
+            st.info("Clear the filter to see the summary.")
         for part in report["summaries"]:
             if matches(query, part["text"]):
                 if recording:
@@ -198,11 +232,11 @@ elif report:
                     st.caption(part["label"])
                 st.text(part["text"])
 else:
-    st.info("Review the extracted text, then select Generate notes in the sidebar.")
+    st.caption("Generate notes in the sidebar for an optional summary and task list.")
 st.subheader("Source text")
 lines = [f"{i:>3}  {line}" for i, line in enumerate(work["text"].splitlines(), 1) if matches(query, line)]
 if lines:
     page = st.selectbox("Source page", range(1, (len(lines) + 499) // 500 + 1)) if len(lines) > 500 else 1
     st.code("\n".join(lines[(page-1)*500:page*500]), language=None, wrap_lines=True, height=320)
 else:
-    st.info("No matching lines.")
+    st.info("No exact phrase found. Clear the filter to see all lines or use Ask above.")

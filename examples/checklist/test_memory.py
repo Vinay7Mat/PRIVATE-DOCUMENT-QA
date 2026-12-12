@@ -61,6 +61,7 @@ class MemoryTests(unittest.TestCase):
 
         path = str(Path(__file__).with_name("dashboard.py"))
         app = AppTest.from_file(path, default_timeout=40).run()
+        app.selectbox[0].set_value("Review desk").run()
         app.toggle[0].set_value(True).run()
         self.assertFalse(self.path.exists())
         app.button(key="save_memory").click().run()

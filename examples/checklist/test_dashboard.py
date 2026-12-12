@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 def run_app():
     app = AppTest.from_file(str(Path(__file__).with_name("dashboard.py")), default_timeout=30)
-    return app.run()
+    return app.run().selectbox[0].set_value("Review desk").run()
 
 
 class DashboardTests(unittest.TestCase):
@@ -21,16 +21,16 @@ class DashboardTests(unittest.TestCase):
                 patch("media.summarize", return_value="Prepare the fair."):
             app = run_app()
             app.toggle[0].set_value(True).run()
-            app.button[0].click().run()
+            next(b for b in app.button if b.label == "Generate notes").click().run()
             self.assertFalse(app.exception)
             app.button(key="task-0").click().run()
             self.assertEqual(app.metric[1].value, "1")
-            app.text_input[0].set_value("LEO").run()
+            app.text_input(key="search_text").set_value("LEO").run()
             self.assertEqual(len([b for b in app.button if b.label == 'Mark complete']), 1)
             self.assertIn("invitations", app.code[0].value)
             self.assertEqual(len(app.get("download_button")), 2)
             self.assertEqual(len(app.session_state["workspace"]["report"]["items"]), 2)
-            app.text_input[0].set_value("").run()
+            app.text_input(key="search_text").set_value("").run()
             app.radio[0].set_value("Completed").run()
             app.button(key="task-0").click().run()
             self.assertEqual(app.metric[1].value, "0")
@@ -42,7 +42,7 @@ class DashboardTests(unittest.TestCase):
         with patch("media.decode", side_effect=ValueError("No audio track")):
             app = run_app()
             app.file_uploader[0].upload("clip.mp4", b"invalid", "video/mp4").run()
-            app.button[0].click().run()
+            next(b for b in app.button if b.label == "Transcribe").click().run()
             self.assertIn("No audio track", app.error[0].value)
             self.assertFalse(app.exception)
 
@@ -59,7 +59,7 @@ class DashboardTests(unittest.TestCase):
                 patch("media.analyze", return_value=result):
             app = run_app()
             app.file_uploader[0].upload("request.wav", b"sample", "audio/wav").run()
-            app.button[0].click().run()
+            next(b for b in app.button if b.label == "Transcribe").click().run()
             self.assertIn("01:05", app.code[0].value)
             next(b for b in app.button if b.label == "Generate notes").click().run()
             self.assertFalse(app.exception)

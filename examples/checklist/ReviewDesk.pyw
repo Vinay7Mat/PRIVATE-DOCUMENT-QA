@@ -11,7 +11,7 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parent
 STATE = Path(os.environ.get("LOCALAPPDATA", ROOT)) / "ReviewDesk"
-PORT = 8518
+PORT = 8525
 URL = f"http://127.0.0.1:{PORT}/review-desk/"
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -44,7 +44,7 @@ def launch():
             start([str(ollama), "serve"], env=dict(os.environ, OLLAMA_HOST="127.0.0.1:11434"))
         if not ready(PORT, "/review-desk/_stcore/health", b"ok"):
             child = start([sys.executable, "-B", "-m", "streamlit", "run", "dashboard.py",
-                           "--global.developmentMode=false", "--server.address=127.0.0.1",
+                           "--theme.base=dark", "--theme.primaryColor=#f1b95c", "--theme.backgroundColor=#090f19", "--theme.secondaryBackgroundColor=#132434", "--global.developmentMode=false", "--server.address=127.0.0.1",
                            f"--server.port={PORT}", "--server.baseUrlPath=review-desk",
                            "--server.fileWatcherType=none", "--server.headless=true",
                            "--browser.gatherUsageStats=false"], env=env)
@@ -53,7 +53,7 @@ def launch():
                 if ready(PORT, "/review-desk/_stcore/health", b"ok"):
                     break
                 if child.poll() is not None:
-                    raise RuntimeError("Server failed to start. Check the dependencies and port 8518.")
+                    raise RuntimeError("Server failed to start. Check the dependencies and port 8525.")
             else:
                 raise RuntimeError("Server startup timed out. Try opening Review Desk again.")
     for folder, relative in (("ProgramFiles(x86)", "Microsoft/Edge/Application/msedge.exe"),
@@ -70,3 +70,5 @@ if __name__ == "__main__":
         launch()
     except Exception as exc:
         ctypes.windll.user32.MessageBoxW(0, f"{exc}\nStartup log: {STATE / 'startup.log'}", "Review Desk", 16)
+
+

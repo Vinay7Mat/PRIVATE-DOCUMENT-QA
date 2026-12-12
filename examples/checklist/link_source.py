@@ -76,27 +76,13 @@ def youtube_id(u):
     return key
 
 
-def youtube(key):
-    from yt_dlp import YoutubeDL
-
-    opts = dict(quiet=True, noplaylist=True, skip_download=True, socket_timeout=15,
-                retries=1, cachedir=False, format="best[protocol=https][ext=mp4][height<=720]")
-    with YoutubeDL(opts) as dl:
-        info = dl.extract_info("https://www.youtube.com/watch?v=" + key, download=False)
-    if info.get("is_live") or (info.get("duration") or 0) > 600:
-        raise ValueError("Choose a recording up to ten minutes.")
-    body, kind, _ = fetch(info["url"])
-    if kind != "video/mp4":
-        raise ValueError("No combined audio/video stream. Upload an authorized copy.")
-    return body
-
-
 def source(url):
     from bs4 import BeautifulSoup
 
     u = parse(url)
     if u.hostname in YT:
-        return "mp4", youtube(youtube_id(u)), url
+        canonical = "https://www.youtube.com/watch?v=" + youtube_id(u)
+        return "youtube", canonical, canonical
     parts = u.path.strip("/").split("/")
     accept = "*/*"
     if u.hostname == "github.com" and len(parts) >= 2:

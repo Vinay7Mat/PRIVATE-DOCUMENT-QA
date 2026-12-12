@@ -1,32 +1,15 @@
-# Link Agent
+# Review Desk link and video guide
 
-From examples/checklist install the dashboard dependencies and link readers.
+For [installation and model setup](../../README.md), use the three requirements files in this directory. Automatic playback requires Edge, Playwright and a cached Whisper Tiny model.
 
-    python -m pip install -r requirements.txt -r requirements-media.txt -r requirements-links.txt
-    ollama pull qwen3.5:0.8b
-    python -m streamlit run dashboard.py --server.address 127.0.0.1 --browser.gatherUsageStats false
+## Watch a public video
 
-Follow RECORDINGS.md for the optional Whisper model download. Choose Link Agent
-from Workspace. Paste one public HTTPS URL or upload a local video you have
-permission to process. Click Open source.
+Paste a YouTube link into Assistant. Review Desk opens an isolated player and analyzes speech and sampled images locally. When evidence appears, ask a question. The progress bar follows playback. Speech and frame counts show unfinished analysis. A slow model can finish after playback ends.
 
-- Public HTML and text are read without executing scripts. Repository links read
-  the GitHub README. Use a GitHub blob link for a specific text file.
-- YouTube support requires an accessible combined HTTPS MP4 stream. If the host
-  requires a login, blocks downloads or lacks that format, use an authorized
-  video file. No cookies or account sign-in are needed for the local app.
-- For videos choose an interval and a frame spacing. Every frame mode processes
-  up to two seconds per run. Shorter intervals help with slides and fast actions.
-  Results accumulate across windows for the current source. Speech analysis
-  always transcribes the full first audio track. No captions are required.
-- Ask questions and compare answers with retrieved excerpts and frame previews.
-  Download evidence saves text, descriptions and timestamps as JSON.
+The first ten minutes are eligible for review. Images are sampled near the opening and about every 30 seconds thereafter. A new browser page can resume from the most recent sample if playback stalls. If retries fail, use Watch again or inspect the partial evidence. Ads, inaccessible videos and missing audio may affect results. The app does not sign in to YouTube.
 
-Use trusted sources on localhost only. Link requests go to external sites.
-Model calls stay local. Sources stay in session until you choose Save to library.
-See DASHBOARD.md for local storage details. Extracted text is capped at 3 MiB per response.
-Video limits are 100 MiB, ten minutes and 120 frames per run. Longer clips
-must be split before upload. Retrieval selects up to six passages by keyword
-overlap. Descriptions and answers can omit details or invent citations.
-Images are resized, speech may be inaccurate and music is not classified.
-Review the actual source before relying on results.
+## Inspect evidence
+
+Open Link Agent for individual timestamped observations. Public HTTPS pages, GitHub repository READMEs, GitHub file links and supported direct media links use Open source. For an authorized local clip choose Upload, then Analyze video. The selectable frame interval applies to local clips and direct media, independently of automatic YouTube playback.
+
+Use Save to library only for material you want to keep. The database stores extracted evidence and source labels in plaintext. Downloaded evidence JSON excludes raw frames.

@@ -40,7 +40,15 @@ def review(whisper):
     if "kind" not in book:
         return
     st.text(book["label"])
-    if book["kind"] == "text":
+    if book["kind"] == "youtube":
+        from watch_tab import watch
+        captured = watch(book["label"], whisper, "agent_" + book["label"])
+        if captured:
+            book["page"] = captured
+        rows = book.get("page", [])
+        if rows:
+            st.success(f"{len(rows)} lines available from automatic playback.")
+    elif book["kind"] == "text":
         rows = book["page"]
         st.caption(f"{len(rows)} searchable passages. GitHub repository links read the README only.")
     else:

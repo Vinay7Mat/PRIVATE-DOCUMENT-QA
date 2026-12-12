@@ -45,6 +45,7 @@ class LongInputTests(unittest.TestCase):
     def test_upload(self):
         from streamlit.testing.v1 import AppTest
         app = AppTest.from_file(str(Path(__file__).with_name("dashboard.py")), default_timeout=40).run()
+        app.selectbox[0].set_value("Review desk").run()
         app.file_uploader[0].upload("Web Client Logs (1).txt", sample().encode(), "text/plain").run()
         with patch("checklist.checklist", side_effect=AssertionError("unexpected inference")):
             next(b for b in app.button if b.label == "Generate notes").click().run()
@@ -52,7 +53,7 @@ class LongInputTests(unittest.TestCase):
         self.assertFalse(app.error)
         self.assertEqual(app.metric[0].value, "3502")
         self.assertEqual(app.metric[1].value, "1")
-        app.text_input[0].set_value("last line").run()
+        app.text_input(key="search_text").set_value("last line").run()
         self.assertIn("3502", app.code[0].value)
 
     def test_counts_beyond_preview(self):

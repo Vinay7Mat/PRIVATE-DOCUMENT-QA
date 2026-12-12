@@ -1,3 +1,7 @@
+# Review Desk workspace guide
+
+Start in **Assistant** for questions about multiple sources. Choose **Review desk** for checklist tools. [Current setup and demo](../../README.md).
+
 # Review desk
 
 Use a single local Streamlit dashboard for documents, audio and video.
@@ -73,7 +77,7 @@ Use Manage saved sources to remove a source. This is not secure erasure.
 With the dependencies installed, run ReviewDesk.pyw using pythonw.exe from
 the same environment. For a shortcut set its target to pythonw.exe followed
 by the quoted full path of ReviewDesk.pyw. The launcher starts Streamlit at
-http://127.0.0.1:8518/review-desk/ and starts local Ollama if installed and
+http://127.0.0.1:8525/review-desk/ and starts local Ollama if installed and
 offline. It opens Edge in app mode, with Chrome or browser fallback.
 Closing the window leaves the local services running for reuse until sign-out.
 No startup task is installed. See %LOCALAPPDATA%\ReviewDesk\startup.log for
