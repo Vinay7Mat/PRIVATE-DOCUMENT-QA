@@ -1,129 +1,54 @@
-# 🛡️ Private Document QA Assistant
+# Review Desk
 
-![Docker](https://img.shields.io/badge/docker-ready-blue?logo=docker)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Privacy](https://img.shields.io/badge/privacy-100%25%20local-informational)
-![LLM](https://img.shields.io/badge/LLM-phi--2-red)
-![Build](https://img.shields.io/badge/build-passing-brightgreen)
+Ask questions about a document, a public link or a video and check the passages behind the answer. Review Desk is a local-first Streamlit prototype by [Vinay7Mat](https://github.com/Vinay7Mat). It uses Qwen through Ollama for answers and image descriptions, and Whisper for speech.
 
-A **fully local**, **privacy-compliant** AI-powered assistant that allows users to upload `.txt`, `.pdf`, or `.docx` files and ask natural language questions about their content. Built for use in **schools, nonprofits, and internal enterprise environments** with no internet dependency.
+![Review Desk showing the document uploader and automatic YouTube input](Review-Desk-HUD.png)
 
-Powered by:
-- 🧠 **MiniLM** for embeddings  
-- 📚 **FAISS** for semantic search  
-- 🤖 **phi-2** via `llama-cpp-python` for offline inference  
-- 🎙️ Optional TTS with Piper for spoken answers  
-- 🔒 No data leaves your device — 100% offline capability
+## Try it in three minutes
 
----
+1. Open **Assistant** and upload a PDF, DOCX, TXT or LOG file. Try a résumé with a dated work history.
+2. Ask **What is this person's current role?** Open **Check sources** to compare the answer with the original lines.
+3. Paste a public video URL into **Watch YouTube automatically**. Wait for the first observation, then ask **What did the speaker explain in the opening minute?** More evidence becomes available during playback.
+4. Use **Review desk** for tasks, deadlines, summaries and log scanning. Use **Link Agent** to inspect individual observations and **Library** to revisit explicitly saved material.
 
-## ✅ Features
+## Run locally on Windows
 
-- 🚀 **FastAPI Backend** for modular and secure APIs  
-- 🧾 Upload and index `.txt`, `.pdf`, `.docx` documents  
-- 🧠 Semantic Embedding using `sentence-transformers/paraphrase-MiniLM-L3-v2`  
-- 🔍 Local vector search via **FAISS**  
-- 🤖 Answer generation with **phi-2** (quantized `.gguf` format)  
-- 🗣️ Voice response using **Piper TTS** (optional)  
-- 🖥️ Interactive **Gradio UI** with 3 tabs:
-  - Upload & Index
-  - Ask Questions
-  - Policy Review Agent  
-- 📊 Excel reports generated for policy analysis via Pandas  
-- 🐳 Fully Dockerized  
-- 🔐 Works entirely offline — no external APIs or cloud dependencies  
+Use Python 3.11, Microsoft Edge and [Ollama](https://ollama.com/). From the root of a clone, run these commands in PowerShell. The first setup downloads Python packages and model weights.
 
----
-
-## 🗂️ Project Structure
-
-```
-private-doc-qa/
-├── app/
-│   ├── api/                   # API logic
-│   ├── core/                  # Embedding, FAISS, LLM interface
-│   ├── agent/                 # Policy review logic
-│   ├── utils/                 # File reader, text chunker
-├── models/                   # LLM models and TTS
-├── vector_store/             # FAISS index files
-├── reports/                  # Excel reports from policy agent
-├── ui.py                     # Gradio interface
-├── Dockerfile                # Docker setup
-├── requirements.txt
-├── README.md
+```powershell
+cd examples/checklist
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-media.txt -r requirements-links.txt
+ollama pull qwen3.5:0.8b
+.\.venv\Scripts\python.exe -c "from faster_whisper import WhisperModel; WhisperModel('tiny', device='cpu', compute_type='int8')"
+.\.venv\Scripts\pythonw.exe ReviewDesk.pyw
 ```
 
----
+Start Ollama first if the pull command cannot connect. The launcher opens [Review Desk on localhost](http://127.0.0.1:8525/review-desk/). For a double-click shortcut, use the full path to the virtual environment's **pythonw.exe** followed by the full path to **ReviewDesk.pyw**, quoting each path separately. For a terminal session, use `.\.venv\Scripts\python.exe -m streamlit run dashboard.py --server.address 127.0.0.1 --theme.base dark`.
 
-## 🚀 How to Run Locally
+Automatic YouTube playback uses Whisper Tiny. For uploaded recordings, choose **tiny** when available or cache the selected model first. To cache the default for uploads, repeat the Whisper command with **turbo** in place of **tiny**.
 
-### Prerequisites
+## What happens to your data
 
-- Python 3.10+
-- pip
-- ffmpeg
-- [Optional] Docker Desktop (Mac/Windows/Linux)
+- Uploaded documents are processed locally. Local file processing may use temporary files. Saved library text and labels are stored in a plain SQLite database. Treat that database as sensitive.
+- Public links contact their publishers. YouTube plays in a separate Edge session without tab sharing. Review Desk keeps samples in memory and does not export a copy of the video. Normal browser buffering and network requests still occur.
+- Switching active sources starts a new conversation. Save or export important evidence before clearing the session.
+- Keep the app on localhost. Use sources you have permission to process. Verify important details against the originals.
 
----
+## Prototype limits
 
-### ⚙️ Setup (Non-Docker)
+Documents are limited to 10 MiB each. Scanned PDFs require OCR first. Recording uploads are limited to 100 MiB and ten minutes. Automatic playback examines up to the first ten minutes of a public video and samples the picture roughly every 30 seconds after the opening sample. Short events can be missed. Speech timestamps are approximate.
 
-```bash
-git clone https://github.com/VinayMattapalli/PRIVATE-DOCUMENT-QA.git
-cd PRIVATE-DOCUMENT-QA
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python ui.py
+Playback, speech recognition and frame descriptions run independently. The progress bar tracks playback. Check the pending counts before asking for a full summary. If playback resets, the player tries to resume from its last capture. Login prompts, access restrictions or network failures may interrupt analysis. A partial answer covers only available evidence.
+
+## Development
+
+From `examples/checklist` in the environment above, run the offline tests.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install reportlab
+.\.venv\Scripts\python.exe -m unittest discover -v
 ```
 
-Access at: [http://127.0.0.1:7860](http://127.0.0.1:7860)
+See the [dashboard guide](examples/checklist/DASHBOARD.md), [link and video guide](examples/checklist/LINK_AGENT.md), [recordings](examples/checklist/RECORDINGS.md), [checklist CLI](examples/checklist/README.md) and [benchmark](examples/checklist/BENCHMARK.md). The original document QA experiment remains in [ui.py](ui.py) and [app](app/). Its root requirements are separate from Review Desk.
 
----
-
-### 🐳 Docker Run (Recommended)
-
-```bash
-docker build -t private-doc-qa .
-docker run -p 7860:7860 private-doc-qa
-```
-
----
-
-## 🔊 Piper TTS (Optional)
-
-To enable voice responses, download the Piper model:
-- `en_US-danny-low.onnx`
-- `en_US-danny-low.onnx.json`
-
-Place them in:  
-```bash
-models/tts/
-```
-
----
-
-## 📄 Supported Document Formats
-
-- `.txt`  
-- `.pdf`  
-- `.docx`  
-
----
-
-## 🛡️ Privacy & Security
-
-✅ **No GPT, no cloud API**  
-✅ **Local-only execution**  
-✅ **Works without internet access**  
-✅ **Safe for internal, confidential use cases**
-
----
-
-## 👨‍💻 Author
-
-**Vinay Mattapalli**  
-🔗 [GitHub](https://github.com/VinayMattapalli)  
-🔐 AI Developer | Privacy-first LLM Solutions
-
----
