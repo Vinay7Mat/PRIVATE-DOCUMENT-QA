@@ -1,0 +1,77 @@
+{
+  "model": "gemma4:e4b",
+  "exact_matches": 4,
+  "extra": 0,
+  "missed": 1,
+  "f1": 0.8889,
+  "median_seconds": 4.98665,
+  "runs": [
+    {
+      "case": "fair",
+      "seconds": 8.8759,
+      "tp": 2,
+      "fp": 0,
+      "fn": 1,
+      "skipped": 0,
+      "items": [
+        {
+          "line": 2,
+          "source": "Maya must submit the budget by Friday.",
+          "action": "submit the budget",
+          "owner": "Maya",
+          "deadline": "Friday"
+        },
+        {
+          "line": 3,
+          "source": "Leo will send the invitations by June 5.",
+          "action": "send the invitations",
+          "owner": "Leo",
+          "deadline": "June 5"
+        }
+      ]
+    },
+    {
+      "case": "info",
+      "seconds": 1.868,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "skipped": 0,
+      "items": []
+    },
+    {
+      "case": "handoff",
+      "seconds": 4.7351,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "skipped": 0,
+      "items": [
+        {
+          "line": 2,
+          "source": "Priya must send the receipt by Tuesday.",
+          "action": "send the receipt",
+          "owner": "Priya",
+          "deadline": "Tuesday"
+        }
+      ]
+    },
+    {
+      "case": "request",
+      "seconds": 5.2382,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "skipped": 0,
+      "items": [
+        {
+          "line": 1,
+          "source": "Please renew your membership by March 1.",
+          "action": "renew your membership",
+          "owner": null,
+          "deadline": "March 1"
+        }
+      ]
+    }
+  ]
+}

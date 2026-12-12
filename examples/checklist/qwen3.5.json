@@ -1,0 +1,83 @@
+{
+  "model": "qwen3.5:0.8b",
+  "exact_matches": 3,
+  "extra": 2,
+  "missed": 2,
+  "f1": 0.6,
+  "median_seconds": 1.2104499999999998,
+  "runs": [
+    {
+      "case": "fair",
+      "seconds": 1.8455,
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "skipped": 2,
+      "items": [
+        {
+          "line": 2,
+          "source": "Maya must submit the budget by Friday.",
+          "action": "submit the budget",
+          "owner": "Maya",
+          "deadline": "Friday"
+        },
+        {
+          "line": 3,
+          "source": "Leo will send the invitations by June 5.",
+          "action": "send the invitations",
+          "owner": "Leo",
+          "deadline": "June 5"
+        },
+        {
+          "line": 4,
+          "source": "Please return the keys.",
+          "action": "return the keys",
+          "owner": null,
+          "deadline": null
+        }
+      ]
+    },
+    {
+      "case": "info",
+      "seconds": 1.3879,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "skipped": 2,
+      "items": []
+    },
+    {
+      "case": "handoff",
+      "seconds": 1.033,
+      "tp": 0,
+      "fp": 2,
+      "fn": 1,
+      "skipped": 0,
+      "items": [
+        {
+          "line": 1,
+          "source": "Alex signed the form yesterday.",
+          "action": "Alex signed the form",
+          "owner": "Alex",
+          "deadline": null
+        },
+        {
+          "line": 2,
+          "source": "Priya must send the receipt by Tuesday.",
+          "action": "Priya must send the receipt",
+          "owner": "Priya",
+          "deadline": "Tuesday"
+        }
+      ]
+    },
+    {
+      "case": "request",
+      "seconds": 0.5436,
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "skipped": 0,
+      "items": []
+    }
+  ]
+}
