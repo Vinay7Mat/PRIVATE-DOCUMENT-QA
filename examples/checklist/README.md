@@ -12,11 +12,29 @@ Use Python 3.10+ and a running local Ollama server. From this directory run
     python checklist.py notice.txt --json
 
 The first Python command uses a built-in notice. For the second, supply your own
-UTF-8 file with one request per line, up to 60 lines and 4,000 characters.
+UTF-8 TXT file with one request per line, up to 60 lines and 4,000 characters.
 Use --model to select another installed local model supporting structured output.
 The script sends text to Ollama on 127.0.0.1. Run offline tests with
 
     python -m unittest discover
+
+## Import local documents
+
+TXT works without extra packages. For PDF and Word support, run
+
+    python -m pip install -r requirements.txt
+    python checklist.py circular.pdf --json
+    python checklist.py minutes.docx
+
+Use trusted files up to 10 MiB. The same 60-line and 4,000-character limits
+apply after extraction. Line numbers refer to extracted text, not page numbers.
+PDF reading order can vary. Scanned images are ignored, so run OCR separately
+for scans or mixed documents. Unlock encrypted PDFs before use.
+Word body paragraphs and top-level tables are read in order, with cells
+separated by |. Headers, footers and text boxes are omitted.
+
+For the multi-page PDF test, also install reportlab with pip. Tests that need
+optional packages are skipped when those packages are missing.
 
 ## Reading the results
 
