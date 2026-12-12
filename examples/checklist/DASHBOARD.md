@@ -22,8 +22,7 @@ Progress is held only for the current source in the browser session. Export
 before changing files, switching Whisper models or refreshing the page.
 The export may contain private information. Store it accordingly.
 
-Documents support UTF-8 TXT, text PDFs and DOCX up to 10 MiB, 60 extracted
-lines and 4,000 characters. Scans need separate OCR. Recording support covers
+Documents support UTF-8 TXT and LOG files, text PDFs and DOCX up to 10 MiB. Scans need separate OCR. Recording support covers
 MP3, WAV, M4A, FLAC, MP4, MOV, MKV and WebM up to 100 MiB and 10 minutes of
 audio. Video frames are ignored. Review summaries and inferred assignments
 against the original. Line numbers refer to extracted text and timestamps
@@ -31,6 +30,22 @@ are approximate.
 
 Run the dashboard interaction tests with python -m unittest test_dashboard.
 They use simulated model responses and require no model downloads.
+
+## Large documents and logs
+
+The dashboard processes AI notes in sections of up to 60 lines and 4,000
+characters each. A longer line is split into fragments with the same source
+line number. Summaries cover individual sections. Check the original for
+details spanning a boundary. Retry missing sections reuses successful model
+responses in the current session. Export any task edits before retrying.
+
+Fast log scan is selected automatically for .log files, filenames containing
+the word log or logs, and common telemetry text. It scans every line locally
+without model calls. Error keywords take precedence over warnings on the
+same line. Counts are keyword matches and can include false positives.
+The preview shows the first 100 matching lines, clipped to 500 characters
+each. Search the full source below the preview in pages of 500 lines.
+Clear Fast log scan before generating notes for AI summaries and tasks.
 
 ## Persistent library
 
