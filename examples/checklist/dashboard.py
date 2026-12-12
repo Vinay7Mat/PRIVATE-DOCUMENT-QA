@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import streamlit as st
 
 from checklist import DEMO, checklist, read_notice
+from document_notes import document_report, log_report, looks_like_log
 from media import FORMATS, analyze, decode, stamp, summarize, transcribe, transcript
 
 
@@ -24,7 +25,7 @@ def document(data, suffix):
     with TemporaryDirectory() as folder:
         path = Path(folder) / ("source." + suffix)
         path.write_bytes(data)
-        return read_notice(path)
+        return path.read_text(encoding="utf-8-sig") if suffix == "log" else read_notice(path)
 
 
 def change_status(index):
@@ -54,7 +55,7 @@ st.title("Review desk")
 st.write("Find requests, check the evidence and track what you finish.")
 with st.sidebar:
     st.header("Source")
-    upload = st.file_uploader("Document, audio or video", type=["txt", "pdf", "docx", *FORMATS],
+    upload = st.file_uploader("Document, audio or video", type=["txt", "log", "pdf", "docx", *FORMATS],
                               max_upload_size=100, key="source")
     st.caption("Documents up to 10 MiB. Recordings up to 100 MiB and 10 minutes.")
     demo = upload is None and st.toggle("Use school fair example")
@@ -95,14 +96,29 @@ with st.sidebar:
     if "text" not in work:
         work["text"] = transcript(work["rows"])
     st.download_button("Download source text", work["text"], "source.txt", "text/plain")
-    if "report" not in work and st.button("Generate notes", type="primary"):
+    fast = False
+    if not recording:
+        fast = st.checkbox("Fast log scan", value=looks_like_log(name, work["text"]),
+                           key="log_" + key[1], help="Count error and warning keywords locally without AI.")
+        if work.get("fast") != fast:
+            work.pop("report", None)
+            work["fast"] = fast
+        st.caption(f"{len(work['text'].splitlines()):,} lines. " +
+                   ("Scans all lines locally." if fast else "Long documents run in sections. This can take time."))
+    if "report" not in work and (work.pop("retry", False) or st.button("Generate notes", type="primary")):
         try:
-            with st.spinner("Reading with local Qwen..."):
+            with st.spinner("Scanning log..." if fast else "Reading with local Qwen..."):
                 if recording:
                     result = analyze(work["rows"])
+                elif fast:
+                    result = log_report(work["text"])
                 else:
-                    result = checklist(work["text"])
-                    result["summaries"] = [{"text": summarize(work["text"])}]
+                    bar = st.progress(0)
+                    def update(done, total):
+                        bar.progress(done / total, text=f"Processed {done} of {total} sections")
+                    result = document_report(work["text"], checklist, summarize, update,
+                                             work.setdefault("parts", {}))
+                    bar.empty()
                 for task in result["items"]:
                     task["done"] = False
                 work["report"] = result
@@ -119,7 +135,22 @@ with st.sidebar:
 
 st.text(name)
 report = work.get("report")
-if report:
+if report and report.get("log"):
+    a, b, c = st.columns(3)
+    a.metric("Lines scanned", report["lines"])
+    b.metric("Error keyword lines", report["errors"])
+    c.metric("Warning keyword lines", report["warnings"])
+    st.caption("Keyword matches are leads, not confirmed failures. Error matches take priority over warnings.")
+    if report["tags"]:
+        st.text("Frequent tags: " + "   ".join(f"{tag} ({n})" for tag, n in report["tags"]))
+elif report:
+    if report.get("failed"):
+        st.warning(f"Partial results. {len(report['failed'])} operations failed.")
+        st.text("\n".join(report["failed"][:5]))
+        if st.button("Retry missing sections"):
+            work.pop("report")
+            work["retry"] = True
+            st.rerun()
     tasks = report["items"]
     done = sum(item["done"] for item in tasks)
     for col, label, value in zip(st.columns(3), ["Open tasks", "Completed", "Missing deadline"],
@@ -129,7 +160,13 @@ if report:
         st.progress(done / len(tasks))
     st.caption(f"Skipped {report['skipped']} unsupported suggestions. Verify names and dates against the source.")
 query = st.text_input("Search", key="search_text", placeholder="Task, owner, deadline, summary or source text").strip().casefold()
-if report:
+if report and report.get("log"):
+    st.subheader("First 100 keyword matches")
+    st.caption("Search covers the entire source below. Clear Fast log scan to generate AI notes.")
+    for hit in report["hits"]:
+        if matches(query, hit["text"], hit["level"]):
+            st.text(f"Line {hit['line']} | {hit['level']} | {hit['text']}")
+elif report:
     left, right = st.columns([3, 2], gap="large")
     with left:
         st.subheader("Checklist")
@@ -157,12 +194,15 @@ if report:
             if matches(query, part["text"]):
                 if recording:
                     st.caption(stamp(part["start"]))
+                elif part.get("label"):
+                    st.caption(part["label"])
                 st.text(part["text"])
 else:
     st.info("Review the extracted text, then select Generate notes in the sidebar.")
 st.subheader("Source text")
 lines = [f"{i:>3}  {line}" for i, line in enumerate(work["text"].splitlines(), 1) if matches(query, line)]
 if lines:
-    st.code("\n".join(lines), language=None, wrap_lines=True, height=320)
+    page = st.selectbox("Source page", range(1, (len(lines) + 499) // 500 + 1)) if len(lines) > 500 else 1
+    st.code("\n".join(lines[(page-1)*500:page*500]), language=None, wrap_lines=True, height=320)
 else:
     st.info("No matching lines.")
