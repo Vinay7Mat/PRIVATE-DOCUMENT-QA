@@ -38,6 +38,12 @@ def matches(query, *values):
 
 st.set_page_config(page_title="Local review desk", page_icon=":material/fact_check:", layout="wide")
 st.caption("PRIVATE DOCUMENT QA   /   LOCAL WORKSPACE")
+if st.sidebar.selectbox("Workspace", ["Review desk", "Link Agent"]) == "Link Agent":
+    from link_agent import review
+
+    review(whisper)
+    st.stop()
+
 st.title("Review desk")
 st.write("Find requests, check the evidence and track what you finish.")
 with st.sidebar:
