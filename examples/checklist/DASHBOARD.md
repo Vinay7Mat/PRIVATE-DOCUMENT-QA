@@ -31,3 +31,35 @@ are approximate.
 
 Run the dashboard interaction tests with python -m unittest test_dashboard.
 They use simulated model responses and require no model downloads.
+
+## Persistent library
+
+Choose Save to library after extracting a document, transcribing a recording
+or analyzing a source in Link Agent. Switch Workspace to Library. Search
+keywords offline, filter sources or ask local Qwen a question. Check the
+numbered passages before trusting the answer. Retrieval uses SQLite FTS5
+keyword search with up to six excerpts and favors different matching sources.
+No embedding service or training is required.
+
+The local SQLite database contains extracted text, frame descriptions,
+timestamps and source labels. It does not store raw videos, image bytes,
+chat history or task completion flags. Query strings and URL fragments are
+removed from saved source labels. Saving identical content under the same
+name and type avoids duplicates. New content creates a separate version.
+Saving another window from the same video adds its frame evidence.
+
+Windows stores the unencrypted file under %LOCALAPPDATA%\ReviewDesk\library.sqlite3.
+Set REVIEW_DESK_DB to choose a different location before starting the server.
+Keep the app on localhost. All sessions on the same server share the library.
+Use Manage saved sources to remove a source. This is not secure erasure.
+
+## Windows app window
+
+With the dependencies installed, run ReviewDesk.pyw using pythonw.exe from
+the same environment. For a shortcut set its target to pythonw.exe followed
+by the quoted full path of ReviewDesk.pyw. The launcher starts Streamlit at
+http://127.0.0.1:8518/review-desk/ and starts local Ollama if installed and
+offline. It opens Edge in app mode, with Chrome or browser fallback.
+Closing the window leaves the local services running for reuse until sign-out.
+No startup task is installed. See %LOCALAPPDATA%\ReviewDesk\startup.log for
+server startup errors.

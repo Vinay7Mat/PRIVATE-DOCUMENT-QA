@@ -23,11 +23,10 @@ permission to process. Click Open source.
   Download evidence saves text, descriptions and timestamps as JSON.
 
 Use trusted sources on localhost only. Link requests go to external sites.
-Model calls stay local. A single source is retained in session memory, with no
-training or permanent index. Extracted text is capped at 3 MiB per response.
+Model calls stay local. Sources stay in session until you choose Save to library.
+See DASHBOARD.md for local storage details. Extracted text is capped at 3 MiB per response.
 Video limits are 100 MiB, ten minutes and 120 frames per run. Longer clips
 must be split before upload. Retrieval selects up to six passages by keyword
 overlap. Descriptions and answers can omit details or invent citations.
 Images are resized, speech may be inaccurate and music is not classified.
 Review the actual source before relying on results.
-
